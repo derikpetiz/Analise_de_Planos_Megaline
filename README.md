@@ -125,3 +125,12 @@ A análise de importância de atributos do modelo campeão revelou que o **tráf
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Derik_Petiz-blue.svg)](https://www.linkedin.com/in/derikpetiz)
 [![GitHub](https://img.shields.io/badge/GitHub-derikpetiz-black.svg)](https://github.com/derikpetiz)
+
+
+---
+
+## 🔁 Reprodutibilidade, seed e leitura da tabela de resultados
+
+- **Seed verificada no notebook:** `SEED = 12345`, usada como `random_state=SEED` nas divisões treino/validação/teste e nos modelos que aceitam esse parâmetro. Com as versões fixadas em `requirements.txt`, a execução deve reproduzir as divisões e os resultados reportados.
+- **Validação × teste na tabela:** todos os modelos aparecem com o mesmo valor em validação e em teste (o campeão, Random Forest, com **0.8087** nas duas colunas). No notebook, validação e teste são conjuntos **distintos** (divisões separadas de 20% cada, com a seed acima) — a igualdade em 4 casas exibida na tabela não deve ser lida como se o mesmo conjunto tivesse sido reusado — e também não é, por si só, evidência de dois resultados independentes idênticos. Para auditar os valores sem arredondamento, reexecute o notebook e compare as saídas de validação e de teste.
+- **Testes automatizados:** `pytest` valida o schema de `users_behavior.csv` (colunas, 3.214 linhas documentadas, valores completos e `is_ultra` ∈ {0, 1}); o CI roda a suíte a cada push/PR.
