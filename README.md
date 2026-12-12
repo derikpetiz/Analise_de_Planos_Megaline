@@ -124,6 +124,7 @@ Analisando a estrutura do modelo **Floresta Aleatória** através do atributo `f
 ```
 
 ## Limitations
+
 - Accuracy alone does not show per-class errors; production use needs per-plan precision/recall and cost of a wrong recommendation.
 
 
