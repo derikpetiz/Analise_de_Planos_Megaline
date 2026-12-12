@@ -1,5 +1,7 @@
 # 📱 Análise Preditiva e Classificação de Planos Telecom — Megaline
 
+> **Result:** Random Forest recommends the right telecom plan with 80.87% accuracy, 11.51 percentage points above the 69.36% dummy baseline.
+
 ![Python](https://img.shields.io/badge/Python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Scikit-Learn](https://img.shields.io/badge/scikit_learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
 ![Pandas](https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
@@ -116,4 +118,10 @@ Analisando a estrutura do modelo **Floresta Aleatória** através do atributo `f
 
 1. Clone o repositório:
    ```bash
-   git clone [https://github.com/derikpetiz/Analise_de_Planos_Megaline.git](https://github.com/derikpetiz/Analise_de_Planos_Megaline.git)
+   git clone https://github.com/derikpetiz/Analise_de_Planos_Megaline.git
+```
+
+## Limitations
+- Accuracy alone does not show per-class errors; production use needs per-plan precision/recall and cost of a wrong recommendation.
+
+
