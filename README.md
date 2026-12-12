@@ -34,7 +34,7 @@ Desenvolver um modelo preditivo de classificação supervisionada capaz de anali
 
 ## 📊 Estrutura e Distribuição dos Dados
 
-O conjunto de dados (`users_behavior.csv`) contém **3.214 registros** e **5 colunas**, sem valores ausentes ou nulos. As variáveis comportamentais observadas por usuário/mês são:
+O conjunto de dados (`users_behavior.csv`) contém **3.214 registros** e **5 colunas**, sem valores ausentes ou duplicados.
 
 | Variável | Tipo | Descrição |
 | :--- | :---: | :--- |
@@ -46,85 +46,82 @@ O conjunto de dados (`users_behavior.csv`) contém **3.214 registros** e **5 col
 
 ![Distribuição da Variável Alvo](class_distribution.png)
 
-> **Distribuição da Base:** Cerca de **69.35%** dos usuários pertencem ao plano Smart (classe 0) e **30.65%** ao plano Ultra (classe 1). Essa proporção serviu de referência para a amostragem estratificada e para a Prova Real (*Sanity Check*).
+> **Distribuição da Base:** Cerca de **69.35%** dos usuários pertencem ao plano Smart (classe 0) e **30.65%** ao plano Ultra (classe 1), configurando um desequilíbrio de classes moderado.
 
 ---
 
 ## ⚙️ Metodologia e Arquitetura da Solução
 
-1. **Análise Exploratória & Balanceamento:** Verificação da integridade dos dados e identificação do desbalanceamento moderado das classes.
-2. **Divisão Estruturada dos Dados (60/20/20):** Separação em **Treino (60%)**, **Validação (20%)** e **Teste (20%)** utilizando `stratify=y` e `SEED=12345` para garantir a reprodutibilidade dos experimentos.
-3. **Seleção de Modelos & Tuning de Hiperparâmetros:** Avaliação de três algoritmos no conjunto de validação:
-   * *Decision Tree Classifier* (variação de `max_depth` de 1 a 10)
-   * *Random Forest Classifier* (variação de `n_estimators` de 10 a 100 e `max_depth` de 1 a 10)
-   * *Logistic Regression* (modelo baseline linear com `max_iter=1000`)
-4. **Avaliação Final:** Avaliação do modelo campeão no conjunto de teste inédito.
-5. **Prova Real (*Sanity Check*):** Comparação do desempenho com o classificador ingênuo `DummyClassifier(strategy='most_frequent')`.
+1. **Análise Exploratória & Balanceamento:** Verificação da integridade dos dados e identificação do desbalanceamento de classes.
+2. **Divisão Estruturada dos Dados (60/20/20):** Separação em **Treino (60%)**, **Validação (20%)** e **Teste (20%)**.
+3. **Teste de Sanidade (*Dummy Classifier*):** Avaliação de um modelo de referência cego que prediz sempre a classe majoritária (Smart).
+4. **Treinamento e Otimização de Hiperparâmetros:** Busca exaustiva em grade para 3 algoritmos de classificação:
+   * Árvore de Decisão (*Decision Tree*)
+   * Floresta Aleatória (*Random Forest*)
+   * Regressão Logística (*Logistic Regression*)
+5. **Validação Final Cega:** Avaliação dos modelos otimizados no conjunto de Teste.
 
 ---
 
-## 📈 Resultados e Comparativo dos Modelos
+## 📈 Resultados e Discussão
 
-### Performance no Conjunto de Validação
+### 1. Desempenho Comparativo dos Modelos
 
-| Algoritmo | Hiperparâmetros Otimizados | Acurácia na Validação | Status |
-| :--- | :---: | :---: | :---: |
-| **Árvore de Decisão** | `max_depth = 8` | 80.25% | Aprovado |
-| **Floresta Aleatória** | `n_estimators = 40`, `max_depth = 9` | **82.12%** | **Modelo Campeão** |
-| **Regressão Logística** | `max_iter = 1000`, `solver = 'lbfgs'` | 73.87% | Reprovado (< 75%) |
+![Comparação de Desempenho dos Modelos](model_comparison.png)
 
-![Acurácia dos Modelos no Conjunto de Validação](model_comparison.png)
+| Modelo | Acurácia Treino | Acurácia Validação | Acurácia Teste Final | Status |
+| :--- | :---: | :---: | :---: | :---: |
+| **Dummy Classifier (Baseline)** | — | 0.6936 | **0.6936** | ❌ Abaixo da meta |
+| Árvore de Decisão (`max_depth=7`) | 0.8333 | 0.7944 | **0.7944** | ✅ Acima da meta |
+| **Floresta Aleatória (`n_estimators=50`)** | **0.8760** | **0.8087** | **0.8087** | **🏆 Campeão** |
+| Regressão Logística | 0.7413 | 0.7220 | **0.7220** | ❌ Abaixo da meta |
 
-### Avaliação Final no Conjunto de Teste & Prova Real
+### 2. Principais Achados Técnicos e de Negócio
 
-* **Acurácia no Conjunto de Teste (Random Forest):** **80.87%** (Superando a meta de 75.00%).
-* **Acurácia do Baseline (Dummy Classifier):** **69.36%** (Previsão constante da classe majoritária Smart).
-* **Ganho Real do Modelo:** **+11.51 pontos percentuais** superior ao chute aleatório/majoritário.
-
----
-
-## 🖼️ Importância das Variáveis (Feature Importances)
-
-Analisando a estrutura do modelo **Floresta Aleatória** através do atributo `feature_importances_`, identificamos a relevância de cada variável comportamental na tomada de decisão:
-
-![Importância das Variáveis na Predição do Plano](feature_importance.png)
-
-> **Insight Preditivo:** O tráfego de dados (`mb_used`) representa sozinho **37.60%** da relevância relativa do modelo, consolidando-se como o principal fator diferenciador de perfil entre os clientes dos planos Smart e Ultra.
+* **Superação do Baseline:** O modelo campeão (**Random Forest**) alcançou **80.87% de acurácia** no teste final, superando o modelo *dummy* (69.36%) em **+11.51 pontos percentuais** e a meta estipulada (75%) em **+5.87 pontos percentuais**.
+* **Controle de Overfitting:** A Árvore de Decisão pura mostrou sinais de memorização quando sem limite de profundidade; a Floresta Aleatória, ao agregar múltiplas árvores, apresentou um desempenho mais estável e generalizável neste experimento.
+* **Limitação da Regressão Logística:** Com acurácia de 72.20% (abaixo da meta), o modelo linear não conseguiu capturar de forma satisfatória as fronteiras não lineares de consumo entre os planos.
 
 ---
 
-## 💡 Insights e Conclusões de Negócio
+## 🔍 Importância das Variáveis (*Feature Importance*)
 
-1. **O Consumo de Internet é o Principal Driver de Upgrade:**
-   * O volume de megabytes consumidos (`mb_used`) lidera isoladamente a relevância preditiva (**37.60%**). Usuários com consumo intenso de internet apresentam alta probabilidade de aderir ao plano **Ultra**.
-2. **Minutos, Chamadas e Mensagens em Equilíbrio:**
-   * O número de chamadas (`calls` com **21.58%**), a quantidade de mensagens (`messages` com **20.80%**) e os minutos falados (`minutes` com **20.02%**) possuem pesos equilibrados, demonstrando que a intensidade geral de uso do smartphone complementa a decisão do upgrade.
-3. **Viabilidade Técnica e Financeira:**
-   * O modelo atingiu **80.87% de acurácia** no conjunto de teste não observado, superando o baseline em **11.51 pontos percentuais**. Isso permite à Megaline automatizar ofertas personalizadas via CRM, reduzindo custos com campanhas ineficientes e aumentando a taxa de conversão na migração de planos.
+![Importância das Variáveis](feature_importance.png)
+
+A análise de importância de atributos do modelo campeão revelou que o **tráfego de dados de internet (`mb_used`)** é a variável mais discriminativa na decisão entre os planos Smart e Ultra, seguida pela **duração das chamadas (`minutes`)**. Variáveis como quantidade de chamadas (`calls`) e mensagens (`messages`) exercem menor peso relativo na recomendação.
 
 ---
 
-## 🛠️ Tecnologias Utilizadas
-
-* **Linguagem:** Python 3.9+
-* **Manipulação e Análise de Dados:** Pandas, NumPy
-* **Machine Learning:** Scikit-Learn (`train_test_split`, `DecisionTreeClassifier`, `RandomForestClassifier`, `LogisticRegression`, `DummyClassifier`, `accuracy_score`)
-* **Visualização de Dados:** Matplotlib, Seaborn
-* **Ambiente de Desenvolvimento:** Jupyter Notebook / VS Code
-
----
-
-## 📂 Como Executar o Projeto
+## 🚀 How to run / Como Executar
 
 1. Clone o repositório:
    ```bash
    git clone https://github.com/derikpetiz/Analise_de_Planos_Megaline.git
-```
+   cd Analise_de_Planos_Megaline
+   ```
+2. Instale as dependências (Python 3.12 recomendado):
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Abra e execute o notebook:
+   ```bash
+   jupyter notebook notebook.ipynb
+   ```
 
-```
+---
 
-## Limitations
+## ⚠️ Limitations / Limitações
 
-- Accuracy alone does not show per-class errors; production use needs per-plan precision/recall and cost of a wrong recommendation.
+- A acurácia é a única métrica reportada: com classes desbalanceadas (69,35% Smart), precisão, recall e F1 por classe dariam uma visão mais completa dos erros de recomendação.
+- O modelo usa apenas quatro variáveis de uso mensal; preço, tempo de casa, reclamações e perfil do cliente não entram na recomendação e podem mudar a decisão comercial.
+- Os resultados vêm de uma única divisão treino/validação/teste (60/20/20) desta base; outra amostra ou outro período pode produzir acurácia diferente.
+- Recomendar o plano "certo" pelo uso passado não garante satisfação nem receita: clientes podem mudar de comportamento após a migração, e isso não foi avaliado.
 
+---
 
+## 👤 Autor
+
+**Derik Petiz** — Cientista de Dados & IA
+
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Derik_Petiz-blue.svg)](https://www.linkedin.com/in/derikpetiz)
+[![GitHub](https://img.shields.io/badge/GitHub-derikpetiz-black.svg)](https://github.com/derikpetiz)
